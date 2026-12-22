@@ -32,6 +32,7 @@ import {
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import { uniqBy } from 'lodash';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+import { isCallableProviderFunction } from '@gitroom/nestjs-libraries/integrations/callable.functions';
 
 @ApiTags('Integrations')
 @Controller('/integrations')
@@ -337,8 +338,11 @@ export class IntegrationsController {
       throw new Error('Invalid provider');
     }
 
-    // @ts-ignore
-    if (integrationProvider[body.name]) {
+    if (
+      isCallableProviderFunction(body.name) &&
+      // @ts-ignore
+      typeof integrationProvider[body.name] === 'function'
+    ) {
       try {
         // @ts-ignore
         const load = await integrationProvider[body.name](
