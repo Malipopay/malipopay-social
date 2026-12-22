@@ -82,7 +82,14 @@ export class OrganizationService {
     const id = makeId(5);
     const url =
       process.env.FRONTEND_URL +
-      `/?org=${AuthService.signJWT({ ...body, orgId, timeLimit, id })}`;
+      `/?org=${AuthService.signJWT({
+        // named fields only: the body can carry anything the caller adds
+        email: body.email,
+        role: body.role,
+        orgId,
+        timeLimit,
+        id,
+      })}`;
     if (body.sendEmail) {
       await this._notificationsService.sendEmail(
         body.email,

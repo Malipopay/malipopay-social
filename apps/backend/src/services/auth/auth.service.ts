@@ -217,7 +217,7 @@ export class AuthService {
       return false;
     }
 
-    const resetValues = AuthChecker.signJWT({
+    const resetValues = AuthChecker.signFor('password-reset', {
       id: user.id,
       expires: dayjs().add(20, 'minutes').format('YYYY-MM-DD HH:mm:ss'),
     });
@@ -230,7 +230,7 @@ export class AuthService {
   }
 
   forgotReturn(body: ForgotReturnPasswordDto) {
-    const user = AuthChecker.verifyJWT(body.token) as {
+    const user = AuthChecker.verifyFor('password-reset', body.token) as {
       id: string;
       expires: string;
     };
@@ -242,7 +242,7 @@ export class AuthService {
   }
 
   async activate(code: string, tracking: string) {
-    const user = AuthChecker.verifyJWT(code) as {
+    const user = AuthChecker.verifyFor('session', code) as {
       id: string;
       activated: boolean;
       email: string;
@@ -312,6 +312,6 @@ export class AuthService {
     if (user.password) {
       delete user.password;
     }
-    return AuthChecker.signJWT(user);
+    return AuthChecker.signFor('session', user);
   }
 }

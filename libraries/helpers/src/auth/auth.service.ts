@@ -46,6 +46,17 @@ export class AuthService {
     return verify(token, process.env.JWT_SECRET!);
   }
 
+  // A token signed for one use must not work for another: every kind of token
+  // shares one secret, so sign-in and password reset carry their own audience.
+  static signFor(use: 'session' | 'password-reset', value: object) {
+    // aud inside the value would clash with the option and throw
+    const { aud, iat, exp, ...claims } = value as Record<string, unknown>;
+    return sign(claims, process.env.JWT_SECRET!, { audience: use });
+  }
+  static verifyFor(use: 'session' | 'password-reset', token: string) {
+    return verify(token, process.env.JWT_SECRET!, { audience: use });
+  }
+
   static fixedEncryption(value: string) {
     return encrypt_legacy_using_IV(value);
   }
