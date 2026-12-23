@@ -13,6 +13,21 @@ import { Plug } from '@gitroom/helpers/decorators/plug.decorator';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 
+// LinkedIn Pages runs on its OWN LinkedIn app. LinkedIn requires the Community
+// Management API (which grants the organization scopes below) to be the only
+// product on an application, so it can never share the app used for personal
+// posting. Both apps are associated with the Malipopay LinkedIn Page.
+//
+// These fall back to the personal app's credentials, so behaviour is unchanged
+// until LINKEDIN_PAGE_CLIENT_ID and LINKEDIN_PAGE_CLIENT_SECRET are set. Set
+// both, or neither: a half-configured pair would send this app's id with the
+// other app's secret and LinkedIn would reject the token exchange.
+const pageClientId = () =>
+  process.env.LINKEDIN_PAGE_CLIENT_ID || process.env.LINKEDIN_CLIENT_ID!;
+
+const pageClientSecret = () =>
+  process.env.LINKEDIN_PAGE_CLIENT_SECRET || process.env.LINKEDIN_CLIENT_SECRET!;
+
 @Rules(
   'LinkedIn can have maximum one attachment when selecting video, when choosing a carousel on LinkedIn minimum amount of attachment must be two, and only pictures, if uploading a video, LinkedIn can have only one attachment'
 )
@@ -53,8 +68,8 @@ export class LinkedinPageProvider
         body: new URLSearchParams({
           grant_type: 'refresh_token',
           refresh_token,
-          client_id: process.env.LINKEDIN_CLIENT_ID!,
-          client_secret: process.env.LINKEDIN_CLIENT_SECRET!,
+          client_id: pageClientId(),
+          client_secret: pageClientSecret(),
         }),
       })
     ).json();
@@ -124,7 +139,7 @@ export class LinkedinPageProvider
     const state = makeId(6);
     const codeVerifier = makeId(30);
     const url = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&prompt=none&client_id=${
-      process.env.LINKEDIN_CLIENT_ID
+      pageClientId()
     }&redirect_uri=${encodeURIComponent(
       `${process.env.FRONTEND_URL}/integrations/social/linkedin-page`
     )}&state=${state}&scope=${encodeURIComponent(this.scopes.join(' '))}`;
@@ -213,8 +228,8 @@ export class LinkedinPageProvider
       'redirect_uri',
       `${process.env.FRONTEND_URL}/integrations/social/linkedin-page`
     );
-    body.append('client_id', process.env.LINKEDIN_CLIENT_ID!);
-    body.append('client_secret', process.env.LINKEDIN_CLIENT_SECRET!);
+    body.append('client_id', pageClientId());
+    body.append('client_secret', pageClientSecret());
 
     const {
       access_token: accessToken,
