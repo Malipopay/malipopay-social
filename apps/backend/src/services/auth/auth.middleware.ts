@@ -36,7 +36,7 @@ export class AuthMiddleware implements NestMiddleware {
       throw new HttpForbiddenException();
     }
     try {
-      let user = AuthService.verifyJWT(auth) as User | null;
+      let user = AuthService.verifyFor('session', auth) as User | null;
       const orgHeader = req.cookies.showorg || req.headers.showorg;
 
       if (!user) {

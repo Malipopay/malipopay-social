@@ -15,6 +15,7 @@ import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { ImportMediaDto } from '@gitroom/nestjs-libraries/dtos/third-party/import-media.dto';
+import { isCallableThirdPartyFunction } from '@gitroom/nestjs-libraries/integrations/callable.functions';
 
 @ApiTags('Third Party')
 @Controller('/third-party')
@@ -116,7 +117,14 @@ export class ThirdPartyController {
       throw new HttpException('Invalid identifier', 400);
     }
 
-    return thirdPartyInstance?.instance?.[functionName](
+    if (
+      !isCallableThirdPartyFunction(functionName) ||
+      typeof thirdPartyInstance?.instance?.[functionName] !== 'function'
+    ) {
+      throw new HttpException('Function not found', 404);
+    }
+
+    return thirdPartyInstance.instance[functionName](
       AuthService.fixedDecryption(thirdParty.apiKey),
       data
     );

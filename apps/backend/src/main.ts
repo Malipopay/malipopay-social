@@ -17,7 +17,11 @@ import { AppModule } from './app.module';
 import { SubscriptionExceptionFilter } from '@gitroom/backend/services/auth/permissions/subscription.exception';
 import { HttpExceptionFilter } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { ConfigurationChecker } from '@gitroom/helpers/configuration/configuration.checker';
+import { installOutboundGuard } from '@gitroom/nestjs-libraries/dtos/webhooks/outbound.guard';
 import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
+
+// Before anything can make a request: no outbound call may reach an internal address
+installOutboundGuard();
 
 async function start() {
   const app = await NestFactory.create(AppModule, {

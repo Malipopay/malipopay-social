@@ -7,8 +7,12 @@ dayjs.extend(utc);
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '@gitroom/orchestrator/app.module';
+import { installOutboundGuard } from '@gitroom/nestjs-libraries/dtos/webhooks/outbound.guard';
 import * as dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
+
+// Before anything can make a request: no outbound call may reach an internal address
+installOutboundGuard();
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);

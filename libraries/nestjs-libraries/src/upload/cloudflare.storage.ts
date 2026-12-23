@@ -84,6 +84,9 @@ class CloudflareStorage implements IUploadProvider {
       // @ts-ignore — undici option, not in lib.dom fetch types
       dispatcher: ssrfSafeDispatcher,
     });
+    if (!loadImage.ok) {
+      throw new Error('Could not load the file.');
+    }
     const body = Buffer.from(await loadImage.arrayBuffer());
     const detected = await fromBuffer(body);
     if (!detected || !ALLOWED_MIME_TYPES.has(detected.mime)) {

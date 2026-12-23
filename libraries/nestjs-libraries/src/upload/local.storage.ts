@@ -1,8 +1,5 @@
 import { IUploadProvider } from './upload.interface';
 import { mkdirSync, unlink, writeFileSync } from 'fs';
-// @ts-ignore
-import mime from 'mime';
-import { extname } from 'path';
 import { isSafePublicHttpsUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
 import { ssrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -33,12 +30,17 @@ export class LocalStorage implements IUploadProvider {
       // @ts-ignore — undici option, not in lib.dom fetch types
       dispatcher: ssrfSafeDispatcher,
     });
-    const contentType =
-      loadImage?.headers?.get('content-type') ||
-      loadImage?.headers?.get('Content-Type');
-    const findExtension = mime.getExtension(contentType) ||
-      path.split('?')[0].split('#')[0].split('.').pop() ||
-      'bin';
+    if (!loadImage.ok) {
+      throw new Error('Could not load the file.');
+    }
+    // Trust the bytes, not the sender's content type: anything saved here is
+    // public under /uploads, so only real pictures, video and audio are kept.
+    const body = Buffer.from(await loadImage.arrayBuffer());
+    const detected = await fromBuffer(body);
+    if (!detected || !LOCAL_STORAGE_ALLOWED_MIME.has(detected.mime)) {
+      throw new Error('Unsupported file type.');
+    }
+    const findExtension = detected.ext;
 
     const now = new Date();
     const year = now.getFullYear();
@@ -57,7 +59,7 @@ export class LocalStorage implements IUploadProvider {
     const filePath = `${dir}/${randomName}.${findExtension}`;
     const publicPath = `${innerPath}/${randomName}.${findExtension}`;
     // Logic to save the file to the filesystem goes here
-    writeFileSync(filePath, Buffer.from(await loadImage.arrayBuffer()));
+    writeFileSync(filePath, body);
 
     return process.env.FRONTEND_URL + '/uploads' + publicPath;
   }
